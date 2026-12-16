@@ -1,7 +1,7 @@
 {
   "acetower": {
     "label": "에이스타워 한식뷔페",
-    "post_url": "http://pf.kakao.com/_xoxcxcxen/115600658",
+    "post_url": "https://pf.kakao.com/_xoxcxcxen/115614895",
     "days": {
       "2026-07-21": {
         "date": "2026-07-21",
@@ -3898,6 +3898,15 @@
             ]
           }
         ]
+      },
+      "2026-12-16": {
+        "date": "2026-12-16",
+        "weekday_label": "수요일",
+        "is_holiday": false,
+        "holiday_name": null,
+        "lunch_groups": [],
+        "lunch_photo": "https://k.kakaocdn.net/dn/plD2Y/dJMcabNI5wA/mdXGvO4xpF9uCzLfAKVOy1/img_l.jpg",
+        "lunch_post_id": "115614895"
       }
     }
   }
