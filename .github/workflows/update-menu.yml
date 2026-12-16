@@ -1,0 +1,62 @@
+name: 에이스타워 급식 갱신
+on:
+  schedule:
+    # 한국 시각 08:30~13:00 중식, 13:00~18:00 석식
+    - cron: "30-59/5 23 * * *"
+    - cron: "*/5 0-3 * * *"
+    - cron: "*/10 4-8 * * *"
+    - cron: "0 9 * * *"
+  workflow_dispatch: {}
+concurrency:
+  group: acetower-menu-main
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 이미 수집된 끼니 확인
+        id: check
+        env:
+          OCR: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os
+          now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+          day = json.load(open("data/acetower.json"))["acetower"]["days"].get(str(now.date()), {})
+          meals = {g["group_name"] for g in day.get("lunch_groups", []) if g.get("items")}
+          if day.get("lunch_photo") and os.environ.get("OCR") != "true":
+              meals.add("중식")
+          need = {"중식"} if now.hour < 13 else {"중식","석식"}
+          if day.get("is_holiday") or need <= meals:
+              print("오늘 수집 완료 또는 휴무")
+              print("done=yes", file=open(os.environ["GITHUB_OUTPUT"], "a"))
+          PY
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.done != 'yes'
+        with:
+          python-version: "3.12"
+      - name: 의존성 설치
+        if: steps.check.outputs.done != 'yes'
+        run: pip install requests google-genai
+      - name: 메뉴 생성
+        id: collect
+        if: steps.check.outputs.done != 'yes'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/build_menu.py
+      - name: 성공한 끼니 저장
+        if: "${{ !cancelled() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure') }}"
+        run: |
+          git add data/acetower.json
+          if git diff --staged --quiet; then exit 0; fi
+          git config user.name "acetower-menu-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "메뉴 갱신 $(date -u +%FT%TZ)"
+          git push origin HEAD:main || (git pull --rebase origin main && git push origin HEAD:main)
