@@ -3904,7 +3904,27 @@
         "weekday_label": "수요일",
         "is_holiday": false,
         "holiday_name": null,
-        "lunch_groups": [],
+        "lunch_groups": [
+          {
+            "group_name": "중식",
+            "items": [
+              "흑미밥/백미밥",
+              "사리곰탕면",
+              "직화바싹불고기",
+              "훈제오리배추찜",
+              "불닭고로케",
+              "소세지떡강정",
+              "세발나물무침",
+              "양념고추지",
+              "포기김치",
+              "셀프한강라면",
+              "그린샐러드&수제드레싱3종",
+              "요구르트",
+              "매실차/옥수수차",
+              "쑥인절떡"
+            ]
+          }
+        ],
         "lunch_photo": "https://k.kakaocdn.net/dn/plD2Y/dJMcabNI5wA/mdXGvO4xpF9uCzLfAKVOy1/img_l.jpg",
         "lunch_post_id": "115614895"
       }

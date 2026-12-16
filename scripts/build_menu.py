@@ -121,7 +121,8 @@ def candidate_models(client: "genai.Client"):
             name = (getattr(m, "name", "") or "").split("/")[-1]
             acts = getattr(m, "supported_actions", None)
             low = name.lower()
-            if "flash" not in low or "vision" in low or "image" in low or "tts" in low:
+            if not low.startswith("gemini-") or not ("flash" in low or "neon" in low) or any(
+                token in low for token in ("vision","image","tts","audio","live","robotics","computer-use")):
                 continue
             if acts and "generateContent" not in acts:
                 continue
@@ -137,9 +138,13 @@ def gemini_ocr_items(image_url: str, client: "genai.Client"):
     # gbsa-cafeteria-menu(브라이언씨)와 동일하게 google-genai SDK로 호출한다.
     # 단, 이 키가 실제 쓸 수 있는 모델을 골라 404(신규 계정 차단)를 피한다.
     from google.genai import types
-    img = requests.get(image_url.replace("http://", "https://"),
+    if not image_url.startswith("https://k.kakaocdn.net/"):
+        raise ValueError("메뉴판 주소 확인 필요")
+    img = requests.get(image_url, allow_redirects=False,
                        headers={"User-Agent": MOBILE_UA, "Referer": "https://pf.kakao.com/"}, timeout=20)
     img.raise_for_status()
+    if img.status_code != 200 or not img.content.startswith(b"\xff\xd8") or len(img.content)>8*1024*1024:
+        raise ValueError("메뉴판 사진 확인 필요")
     config = types.GenerateContentConfig(
         system_instruction=GEMINI_SYSTEM,
         response_mime_type="application/json",
@@ -155,7 +160,8 @@ def gemini_ocr_items(image_url: str, client: "genai.Client"):
         try:
             response = client.models.generate_content(model=name, contents=contents, config=config)
             items = json.loads(response.text or "{}").get("items")
-            if not isinstance(items, list) or not items or not all(isinstance(i, str) and i.strip() for i in items):
+            if not isinstance(items, list) or not 1 <= len(items) <= 60 or not all(
+                isinstance(i,str) and 0 < len(i.strip()) <= 100 and not re.search(r"https?://|[<>]", i) for i in items):
                 raise ValueError("빈 메뉴")
             print(f"중식 인식 완료 ({name})")
             return [i.strip() for i in items]
@@ -198,7 +204,18 @@ def collect(now):
         print(f"{today} 수집 완료 또는 휴무. 추가 조회 생략")
         return 0
 
-    for attempt in range(3):
+    seen, errors, changed = set(), [], False
+    if ocr and day.get("lunch_photo") and "중식" not in have:
+        seen.add("중식")
+        try:
+            groups["중식"] = read_lunch(day["lunch_photo"])
+            changed = True
+        except Exception as e:
+            errors.append("중식")
+            print(f"::error::저장된 메뉴판 인식 실패 ({type(e).__name__})")
+
+    items = []
+    for attempt in range(0 if required.issubset(have | seen) else 3):
         try:
             items = fetch_posts()
             if not isinstance(items, list) or not items:
@@ -208,10 +225,11 @@ def collect(now):
             print(f"::warning::카카오 조회 {attempt+1}/3 {type(e).__name__}")
             if attempt == 2:
                 print("::error::카카오 게시물 조회 실패")
-                return 1
+                errors.append("카카오")
+                items = []
+                break
             time.sleep(3 * (attempt + 1))
 
-    seen, errors, changed = set(), [], False
     for post in items:
         title = post.get("title") or ""
         name = {"lunch":"중식", "dinner":"석식"}.get(meal_type(title))
