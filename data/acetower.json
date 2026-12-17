@@ -1,7 +1,7 @@
 {
   "acetower": {
     "label": "에이스타워 한식뷔페",
-    "post_url": "https://pf.kakao.com/_xoxcxcxen/115614895",
+    "post_url": "https://pf.kakao.com/_xoxcxcxen/115630077",
     "days": {
       "2026-07-21": {
         "date": "2026-07-21",
@@ -3927,6 +3927,32 @@
         ],
         "lunch_photo": "https://k.kakaocdn.net/dn/plD2Y/dJMcabNI5wA/mdXGvO4xpF9uCzLfAKVOy1/img_l.jpg",
         "lunch_post_id": "115614895"
+      },
+      "2026-12-17": {
+        "date": "2026-12-17",
+        "weekday_label": "목요일",
+        "is_holiday": false,
+        "holiday_name": null,
+        "lunch_groups": [
+          {
+            "group_name": "석식",
+            "items": [
+              "김치찌개",
+              "목전지소금구이",
+              "매콤돈갈비찜",
+              "계란찜",
+              "소세지야채볶음",
+              "감자채햄볶음",
+              "미역초무침",
+              "양상추샐러드",
+              "요구르트",
+              "잔치국수",
+              "한강라면자판기"
+            ]
+          }
+        ],
+        "lunch_photo": "https://k.kakaocdn.net/dn/c32sgQ/dJMcahf5UYw/RIxYabiU1sD7YjyAC7sWC0/img_l.jpg",
+        "lunch_post_id": "115630077"
       }
     }
   }
